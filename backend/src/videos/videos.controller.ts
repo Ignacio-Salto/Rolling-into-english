@@ -1,39 +1,36 @@
-import {
-    Controller,
-    Post,
-    Body,
-    Param,
-    Get,
-    Delete,
-    ParseIntPipe,
-} from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, Delete } from '@nestjs/common';
 import { VideosService } from './videos.service';
-import { CreateVideoDto } from './dto/create-video.dto';
 
 @Controller('videos')
 export class VideosController {
     constructor(private readonly videosService: VideosService) { }
 
-    @Post(':courseId')
-    create(
-        @Param('courseId', ParseIntPipe) courseId: number,
-        @Body() data: CreateVideoDto,
+    @Post('/:courseId')
+    createVideo(
+        @Param('courseId') courseId: number,
+        @Body() body: any,
     ) {
-        return this.videosService.create(courseId, data);
+        return this.videosService.createVideo(Number(courseId), body);
     }
 
-    @Get('course/:courseId')
-    findByCourse(@Param('courseId', ParseIntPipe) courseId: number) {
-        return this.videosService.findByCourse(courseId);
+    @Get('/course/:courseId/:userId')
+    getVideosByCourse(
+        @Param('courseId') courseId: number,
+        @Param('userId') userId: number,
+    ) {
+        return this.videosService.getVideosByCourse(
+            Number(courseId),
+            Number(userId),
+        );
     }
 
-    @Get(':id')
-    findOne(@Param('id', ParseIntPipe) id: number) {
-        return this.videosService.findOne(id);
+    @Get('/:id')
+    getVideo(@Param('id') id: number) {
+        return this.videosService.getVideo(Number(id));
     }
 
-    @Delete(':id')
-    remove(@Param('id', ParseIntPipe) id: number) {
-        return this.videosService.remove(id);
+    @Delete('/:id')
+    deleteVideo(@Param('id') id: number) {
+        return this.videosService.deleteVideo(Number(id));
     }
 }

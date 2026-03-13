@@ -6,6 +6,9 @@ import { Activity } from './activity.entity';
 import { Question } from './question.entity';
 import { Video } from '../videos/video.entity';
 
+import { Progress } from '../progress/progress.entity';
+import { User } from '../users/user.entity';
+
 @Injectable()
 export class ActivitiesService {
     constructor(
@@ -17,6 +20,12 @@ export class ActivitiesService {
 
         @InjectRepository(Video)
         private videoRepository: Repository<Video>,
+
+        @InjectRepository(Progress)
+        private progressRepository: Repository<Progress>,
+
+        @InjectRepository(User)
+        private userRepository: Repository<User>,
     ) { }
 
     async create(data: any) {
@@ -67,7 +76,6 @@ export class ActivitiesService {
             throw new NotFoundException('Este video no tiene actividad');
         }
 
-        // Muy importante: no enviamos correctAnswer al alumno
         return {
             id: activity.id,
             minScore: activity.minScore,
@@ -76,6 +84,67 @@ export class ActivitiesService {
                 question: q.question,
                 options: q.options,
             })),
+        };
+    }
+
+    async submitActivity(data: any) {
+        const activity = await this.activityRepository.findOne({
+            where: { id: data.activityId },
+            relations: ['questions', 'video'],
+        });
+
+        if (!activity) {
+            throw new NotFoundException('Actividad no encontrada');
+        }
+
+        const user = await this.userRepository.findOne({
+            where: { id: data.userId },
+        });
+
+        if (!user) {
+            throw new NotFoundException('Usuario no encontrado');
+        }
+
+        let correct = 0;
+
+        const results: { questionId: number; correct: boolean }[] = [];
+
+        for (const answer of data.answers) {
+            const question = activity.questions.find(
+                (q) => q.id === answer.questionId,
+            );
+
+            if (!question) continue;
+
+            const isCorrect = question.correctAnswer === answer.answer;
+
+            if (isCorrect) correct++;
+
+            results.push({
+                questionId: question.id,
+                correct: isCorrect,
+            });
+        }
+
+        const total = activity.questions.length;
+
+        const score = Math.round((correct / total) * 100);
+
+        const passed = score >= activity.minScore;
+
+        const progress = this.progressRepository.create({
+            user,
+            video: activity.video,
+            score,
+            passed,
+        });
+
+        await this.progressRepository.save(progress);
+
+        return {
+            score,
+            passed,
+            results,
         };
     }
 }

@@ -14,4 +14,9 @@ export class ActivitiesController {
     getByVideo(@Param('videoId') videoId: number) {
         return this.activitiesService.findByVideo(Number(videoId));
     }
+
+    @Post('/submit')
+    submit(@Body() body: any) {
+        return this.activitiesService.submitActivity(body);
+    }
 }

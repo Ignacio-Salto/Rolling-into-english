@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+
 import { Video } from './video.entity';
 import { Course } from '../courses/course.entity';
-import { CreateVideoDto } from './dto/create-video.dto';
+import { Progress } from '../progress/progress.entity';
 
 @Injectable()
 export class VideosService {
@@ -13,9 +14,12 @@ export class VideosService {
 
         @InjectRepository(Course)
         private courseRepository: Repository<Course>,
+
+        @InjectRepository(Progress)
+        private progressRepository: Repository<Progress>,
     ) { }
 
-    async create(courseId: number, data: CreateVideoDto) {
+    async createVideo(courseId: number, data: any) {
         const course = await this.courseRepository.findOne({
             where: { id: courseId },
         });
@@ -24,35 +28,62 @@ export class VideosService {
             throw new NotFoundException('Curso no encontrado');
         }
 
-        const lastVideo = await this.videoRepository.findOne({
-            where: { course: { id: courseId } },
-            order: { order: 'DESC' },
-        });
-
-        const order = lastVideo ? lastVideo.order + 1 : 1;
-
         const video = this.videoRepository.create({
             title: data.title,
             url: data.url,
-            order,
+            order: data.order,
             course,
         });
 
         return this.videoRepository.save(video);
     }
 
-    async findByCourse(courseId: number) {
-        return this.videoRepository.find({
+    async getVideosByCourse(courseId: number, userId: number) {
+        const videos = await this.videoRepository.find({
             where: { course: { id: courseId } },
             order: { order: 'ASC' },
-            relations: ['activity'],
         });
+
+        if (!videos.length) return [];
+
+        const progress = await this.progressRepository.find({
+            where: { user: { id: userId } },
+            relations: ['video'],
+        });
+
+        const completedVideoIds = progress
+            .filter((p) => p.passed)
+            .map((p) => p.video.id);
+
+        const result = videos.map((video, index) => {
+            let locked = true;
+
+            if (index === 0) {
+                locked = false;
+            } else {
+                const previousVideo = videos[index - 1];
+
+                if (completedVideoIds.includes(previousVideo.id)) {
+                    locked = false;
+                }
+            }
+
+            return {
+                id: video.id,
+                title: video.title,
+                url: video.url,
+                order: video.order,
+                locked,
+            };
+        });
+
+        return result;
     }
 
-    async findOne(id: number) {
+    async getVideo(id: number) {
         const video = await this.videoRepository.findOne({
             where: { id },
-            relations: ['activity', 'course'],
+            relations: ['course'],
         });
 
         if (!video) {
@@ -62,8 +93,15 @@ export class VideosService {
         return video;
     }
 
-    async remove(id: number) {
-        const video = await this.findOne(id);
+    async deleteVideo(id: number) {
+        const video = await this.videoRepository.findOne({
+            where: { id },
+        });
+
+        if (!video) {
+            throw new NotFoundException('Video no encontrado');
+        }
+
         return this.videoRepository.remove(video);
     }
 }

@@ -8,6 +8,9 @@ import { AuthModule } from './auth/auth.module';
 import { CoursesModule } from './courses/courses.module';
 import { VideosModule } from './videos/videos.module';
 import { ActivitiesModule } from './activities/activities.module';
+import { ProgressModule } from './progress/progress.module';
+import { EnrollmentsModule } from './enrollments/enrollments.module';
+import { MeetingsModule } from './meetings/meetings.module';
 
 @Module({
   imports: [
@@ -20,7 +23,10 @@ import { ActivitiesModule } from './activities/activities.module';
     AuthModule,
     CoursesModule,
     VideosModule,
-    ActivitiesModule
+    ActivitiesModule,
+    ProgressModule,
+    EnrollmentsModule,
+    MeetingsModule
   ],
 })
 export class AppModule { }

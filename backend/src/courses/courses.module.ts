@@ -8,7 +8,7 @@ import { UsersModule } from '../users/users.module';
 @Module({
     imports: [
         TypeOrmModule.forFeature([Course]),
-        UsersModule, // 👈 ESTO FALTABA
+        UsersModule,
     ],
     controllers: [CoursesController],
     providers: [CoursesService],

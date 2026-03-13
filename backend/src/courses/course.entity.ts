@@ -29,7 +29,6 @@ export class Course {
     @ManyToOne(() => User)
     teacher: User;
 
-    // ESTA ES LA RELACIÓN QUE FALTA
     @OneToMany(() => Video, (video) => video.course)
     videos: Video[];
 
