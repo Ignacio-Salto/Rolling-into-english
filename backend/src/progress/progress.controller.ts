@@ -15,7 +15,7 @@ export class ProgressController {
         return this.progressService.getUserProgress(Number(userId));
     }
 
-    @Get('/user/:userId/video/:videoId')
+    @Get('/video/:userId/:videoId')
     getVideoProgress(
         @Param('userId') userId: number,
         @Param('videoId') videoId: number,
@@ -23,6 +23,17 @@ export class ProgressController {
         return this.progressService.getVideoProgress(
             Number(userId),
             Number(videoId),
+        );
+    }
+
+    @Get('/course/:courseId/user/:userId')
+    getCourseProgress(
+        @Param('courseId') courseId: number,
+        @Param('userId') userId: number,
+    ) {
+        return this.progressService.getCourseProgress(
+            Number(courseId),
+            Number(userId),
         );
     }
 }

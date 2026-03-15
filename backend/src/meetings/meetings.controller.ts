@@ -1,11 +1,18 @@
-import { Controller, Post, Body, Get } from '@nestjs/common';
+import { Controller, Post, Body, Get, UseGuards } from '@nestjs/common';
 import { MeetingsService } from './meetings.service';
+
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles/roles.guard';
+import { Roles } from '../auth/roles/roles.decorator';
+import { UserRole } from '../users/user.entity';
 
 @Controller('meetings')
 export class MeetingsController {
     constructor(private readonly meetingsService: MeetingsService) { }
 
     @Post('/slot')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.DOCENTE)
     createSlot(@Body() body: any) {
         return this.meetingsService.createSlot(body);
     }
@@ -21,6 +28,8 @@ export class MeetingsController {
     }
 
     @Get('/bookings')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.DOCENTE)
     getBookings() {
         return this.meetingsService.getBookings();
     }

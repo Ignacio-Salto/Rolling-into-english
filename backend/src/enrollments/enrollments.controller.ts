@@ -1,5 +1,18 @@
-import { Controller, Post, Body, Patch, Param, Get } from '@nestjs/common';
+import {
+    Controller,
+    Post,
+    Body,
+    Patch,
+    Param,
+    Get,
+    UseGuards,
+} from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
+
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles/roles.guard';
+import { Roles } from '../auth/roles/roles.decorator';
+import { UserRole } from '../users/user.entity';
 
 @Controller('enrollments')
 export class EnrollmentsController {
@@ -14,6 +27,8 @@ export class EnrollmentsController {
     }
 
     @Patch('/enable/:id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.DOCENTE)
     enableEnrollment(@Param('id') id: number) {
         return this.enrollmentsService.enableEnrollment(Number(id));
     }
@@ -24,6 +39,8 @@ export class EnrollmentsController {
     }
 
     @Get('/pending')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.DOCENTE)
     getPendingEnrollments() {
         return this.enrollmentsService.getPendingEnrollments();
     }
