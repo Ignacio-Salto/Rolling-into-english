@@ -1,54 +1,119 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+
 import { User, UserRole } from './user.entity';
-import * as bcrypt from 'bcrypt';
+import { Enrollment } from '../enrollments/enrollment.entity';
+import { Video } from '../videos/video.entity';
+import { Progress } from '../progress/progress.entity';
 
 @Injectable()
 export class UsersService {
     constructor(
         @InjectRepository(User)
         private userRepository: Repository<User>,
+
+        @InjectRepository(Enrollment)
+        private enrollmentRepository: Repository<Enrollment>,
+
+        @InjectRepository(Video)
+        private videoRepository: Repository<Video>,
+
+        @InjectRepository(Progress)
+        private progressRepository: Repository<Progress>,
     ) { }
 
-    async createAlumno(name: string, email: string, password: string): Promise<User> {
-        const hashedPassword = await bcrypt.hash(password, 10);
+    async findByEmail(email: string) {
+        return this.userRepository.findOne({
+            where: { email },
+        });
+    }
 
+    async findById(id: number) {
+        return this.userRepository.findOne({
+            where: { id },
+        });
+    }
+
+    async createAlumno(name: string, email: string, password: string) {
         const user = this.userRepository.create({
             name,
             email,
-            password: hashedPassword,
+            password,
             role: UserRole.ALUMNO,
         });
 
         return this.userRepository.save(user);
     }
 
-    async createDocenteIfNotExists(): Promise<void> {
+    async createDocenteIfNotExists() {
+        const email = 'docente@academia.com';
+
         const existing = await this.userRepository.findOne({
-            where: { role: UserRole.DOCENTE },
+            where: { email },
         });
 
-        if (!existing) {
-            const hashedPassword = await bcrypt.hash('admin123', 10);
+        if (existing) return;
 
-            const docente = this.userRepository.create({
-                name: 'Docente Principal',
-                email: 'docente@academia.com',
-                password: hashedPassword,
-                role: UserRole.DOCENTE,
+        const teacher = this.userRepository.create({
+            name: 'Docente',
+            email,
+            password: '123456',
+            role: UserRole.DOCENTE,
+        });
+
+        await this.userRepository.save(teacher);
+
+        console.log('Docente creado correctamente');
+    }
+
+    async getMyCourses(userId: number) {
+        const enrollments = await this.enrollmentRepository.find({
+            where: {
+                user: { id: userId },
+                enabled: true,
+            },
+            relations: ['course'],
+        });
+
+        const result: any[] = [];
+
+        for (const enrollment of enrollments) {
+            const course = enrollment.course;
+
+            const videos = await this.videoRepository.find({
+                where: { course: { id: course.id } },
             });
 
-            await this.userRepository.save(docente);
-            console.log('Docente creado correctamente');
+            const totalVideos = videos.length;
+
+            const progress = await this.progressRepository.find({
+                where: {
+                    user: { id: userId },
+                },
+                relations: ['video'],
+            });
+
+            const passedVideoIds = progress
+                .filter((p) => p.passed)
+                .map((p) => p.video.id);
+
+            const completedVideos = videos.filter((v) =>
+                passedVideoIds.includes(v.id),
+            ).length;
+
+            const percentage =
+                totalVideos === 0
+                    ? 0
+                    : Math.floor((completedVideos / totalVideos) * 100);
+
+            result.push({
+                courseId: course.id,
+                title: course.title,
+                progress: percentage,
+            });
         }
-    }
 
-    async findByEmail(email: string): Promise<User | null> {
-        return this.userRepository.findOne({ where: { email } });
-    }
-
-    async findById(id: number): Promise<User | null> {
-        return this.userRepository.findOne({ where: { id } });
+        return result;
     }
 }

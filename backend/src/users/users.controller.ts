@@ -1,22 +1,21 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import {
+    Controller,
+    Get,
+    Param,
+    UseGuards,
+    Request,
+} from '@nestjs/common';
+
+import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../auth/roles/roles.guard';
-import { Roles } from '../auth/roles/roles.decorator';
-import { UserRole } from './user.entity';
 
 @Controller('users')
 export class UsersController {
+    constructor(private readonly usersService: UsersService) { }
 
-    @Get('perfil')
     @UseGuards(JwtAuthGuard)
-    getPerfil() {
-        return { message: 'Ruta protegida válida con JWT' };
-    }
-
-    @Get('solo-docente')
-    @UseGuards(JwtAuthGuard, RolesGuard)
-    @Roles(UserRole.DOCENTE)
-    soloDocente() {
-        return { message: 'Acceso permitido solo para DOCENTE' };
+    @Get('/my-courses/:userId')
+    getMyCourses(@Param('userId') userId: number) {
+        return this.usersService.getMyCourses(Number(userId));
     }
 }

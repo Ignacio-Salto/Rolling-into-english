@@ -1,7 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ThrottlerModule } from '@nestjs/throttler';
+
 import { typeOrmConfig } from './config/typeorm.config';
+
 import { UsersModule } from './users/users.module';
 import { SeedModule } from './seed/seed.module';
 import { AuthModule } from './auth/auth.module';
@@ -17,7 +20,18 @@ import { MeetingsModule } from './meetings/meetings.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
+
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60000,
+          limit: 20,
+        },
+      ],
+    }),
+
     TypeOrmModule.forRootAsync(typeOrmConfig),
+
     UsersModule,
     SeedModule,
     AuthModule,
@@ -26,7 +40,7 @@ import { MeetingsModule } from './meetings/meetings.module';
     ActivitiesModule,
     ProgressModule,
     EnrollmentsModule,
-    MeetingsModule
+    MeetingsModule,
   ],
 })
 export class AppModule { }

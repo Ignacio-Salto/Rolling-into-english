@@ -7,11 +7,15 @@ import {
     UseGuards,
     Request,
 } from '@nestjs/common';
+
 import { CoursesService } from './courses.service';
+
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles/roles.guard';
 import { Roles } from '../auth/roles/roles.decorator';
 import { UserRole } from '../users/user.entity';
+
+import { CreateCourseDto } from './dto/create-course.dto';
 
 @Controller('courses')
 export class CoursesController {
@@ -21,13 +25,7 @@ export class CoursesController {
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.DOCENTE)
     createCourse(
-        @Body()
-        body: {
-            title: string;
-            description: string;
-            price: number;
-            minVideosForMeeting: number;
-        },
+        @Body() body: CreateCourseDto,
         @Request() req: any,
     ) {
         return this.coursesService.createCourse(
