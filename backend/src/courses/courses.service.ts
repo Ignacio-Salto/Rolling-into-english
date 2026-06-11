@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Course } from './course.entity';
 import { UsersService } from '../users/users.service';
+import { Enrollment } from '../enrollments/enrollment.entity';
 
 @Injectable()
 export class CoursesService {
@@ -10,6 +11,9 @@ export class CoursesService {
         @InjectRepository(Course)
         private courseRepository: Repository<Course>,
         private usersService: UsersService,
+
+        @InjectRepository(Enrollment)
+        private enrollmentRepository: Repository<Enrollment>,
     ) { }
 
     async createCourse(
@@ -53,5 +57,22 @@ export class CoursesService {
         }
 
         return course;
+    }
+
+    async getStudents(courseId: number) {
+
+        const enrollments = await this.enrollmentRepository.find({
+            where: {
+                course: { id: courseId },
+                enabled: true,
+            },
+            relations: ['user', 'course'],
+        });
+
+        return enrollments.map((enrollment) => ({
+            id: enrollment.user.id,
+            name: enrollment.user.name,
+            email: enrollment.user.email,
+        }));
     }
 }

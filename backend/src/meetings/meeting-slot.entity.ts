@@ -3,10 +3,16 @@ import {
     PrimaryGeneratedColumn,
     Column,
     CreateDateColumn,
-} from 'typeorm';
+    OneToOne,
+    Index
+} from "typeorm";
+
+import { MeetingBooking } from "./meeting-booking.entity";
 
 @Entity()
+@Index(["date", "time"], { unique: true }) // 🔥 CLAVE
 export class MeetingSlot {
+
     @PrimaryGeneratedColumn()
     id: number;
 
@@ -21,6 +27,9 @@ export class MeetingSlot {
 
     @Column({ default: false })
     booked: boolean;
+
+    @OneToOne(() => MeetingBooking, (booking) => booking.slot)
+    booking: MeetingBooking;
 
     @CreateDateColumn()
     createdAt: Date;

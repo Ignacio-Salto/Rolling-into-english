@@ -12,13 +12,20 @@ export class AuthService {
     ) { }
 
     async register(name: string, email: string, password: string) {
+
         const existingUser = await this.usersService.findByEmail(email);
 
         if (existingUser) {
             throw new ConflictException('El email ya está registrado');
         }
 
-        const user = await this.usersService.createAlumno(name, email, password);
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const user = await this.usersService.createAlumno(
+            name,
+            email,
+            hashedPassword,
+        );
 
         return this.generateToken(user);
     }

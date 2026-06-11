@@ -54,6 +54,7 @@ export class ActivitiesService {
                 question: q.question,
                 options: q.options,
                 correctAnswer: q.correctAnswer,
+                type: q.type || 'multiple', // 🔥 CLAVE
                 activity: savedActivity,
             }),
         );
@@ -83,7 +84,8 @@ export class ActivitiesService {
                 id: q.id,
                 question: q.question,
                 options: q.options,
-            })),
+                type: q.type, // 🔥 CLAVE
+            }))
         };
     }
 
@@ -132,12 +134,26 @@ export class ActivitiesService {
 
         const passed = score >= activity.minScore;
 
-        const progress = this.progressRepository.create({
-            user,
-            video: activity.video,
-            score,
-            passed,
+        let progress = await this.progressRepository.findOne({
+            where: {
+                user: { id: user.id },
+                video: { id: activity.video.id },
+            },
         });
+
+        if (progress) {
+            // Si ya existe, actualizar
+            progress.score = score;
+            progress.passed = passed;
+        } else {
+            // Si no existe, crear
+            progress = this.progressRepository.create({
+                user,
+                video: activity.video,
+                score,
+                passed,
+            });
+        }
 
         await this.progressRepository.save(progress);
 

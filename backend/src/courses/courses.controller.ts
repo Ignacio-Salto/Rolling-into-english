@@ -46,4 +46,11 @@ export class CoursesController {
     findOne(@Param('id') id: string) {
         return this.coursesService.findOne(Number(id));
     }
+
+    @Get(':id/students')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(UserRole.DOCENTE)
+    getStudents(@Param('id') id: number) {
+        return this.coursesService.getStudents(Number(id));
+    }
 }

@@ -28,24 +28,34 @@ export class ProgressService {
             where: { id: data.userId },
         });
 
-        if (!user) {
-            throw new NotFoundException('Usuario no encontrado');
-        }
+        if (!user) throw new NotFoundException('Usuario no encontrado');
 
         const video = await this.videoRepository.findOne({
             where: { id: data.videoId },
         });
 
-        if (!video) {
-            throw new NotFoundException('Video no encontrado');
-        }
+        if (!video) throw new NotFoundException('Video no encontrado');
 
-        const progress = this.progressRepository.create({
-            user,
-            video,
-            score: data.score,
-            passed: data.passed,
+        let progress = await this.progressRepository.findOne({
+            where: {
+                user: { id: data.userId },
+                video: { id: data.videoId },
+            },
         });
+
+        if (progress) {
+            // 🔥 actualizar intento
+            progress.score = data.score;
+            progress.passed = data.passed;
+        } else {
+            // 🔥 crear nuevo
+            progress = this.progressRepository.create({
+                user,
+                video,
+                score: data.score,
+                passed: data.passed,
+            });
+        }
 
         return this.progressRepository.save(progress);
     }

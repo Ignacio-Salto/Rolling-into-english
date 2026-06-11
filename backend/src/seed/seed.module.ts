@@ -1,4 +1,4 @@
-import { Module, OnModuleInit } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { UsersModule } from '../users/users.module';
 import { SeedService } from './seed.service';
 

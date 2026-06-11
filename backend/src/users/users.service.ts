@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-
+import * as bcrypt from 'bcrypt';
 import { User, UserRole } from './user.entity';
 import { Enrollment } from '../enrollments/enrollment.entity';
 import { Video } from '../videos/video.entity';
@@ -47,7 +47,7 @@ export class UsersService {
     }
 
     async createDocenteIfNotExists() {
-        const email = 'docente@academia.com';
+        const email = 'docentetest@academia.com';
 
         const existing = await this.userRepository.findOne({
             where: { email },
@@ -55,10 +55,12 @@ export class UsersService {
 
         if (existing) return;
 
+        const hashedPassword = await bcrypt.hash('123456', 10);
+
         const teacher = this.userRepository.create({
             name: 'Docente',
             email,
-            password: '123456',
+            password: hashedPassword,
             role: UserRole.DOCENTE,
         });
 

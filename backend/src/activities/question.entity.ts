@@ -19,4 +19,7 @@ export class Question {
         onDelete: 'CASCADE',
     })
     activity: Activity;
+
+    @Column({ default: 'multiple' })
+    type: string;
 }

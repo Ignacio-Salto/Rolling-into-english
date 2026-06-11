@@ -74,6 +74,7 @@ export class VideosService {
                 url: video.url,
                 order: video.order,
                 locked,
+                completed: completedVideoIds.includes(video.id), // 🔥 CLAVE
             };
         });
 
