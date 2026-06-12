@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
-import API from "../api/api";
-import { getUserFromToken } from "../api/auth";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import axiosInstance from "../api/axiosInstance";
 
 export default function ExploreCourses() {
   const [courses, setCourses] = useState([]);
-  const user = getUserFromToken();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetchCourses();
@@ -12,46 +13,53 @@ export default function ExploreCourses() {
 
   const fetchCourses = async () => {
     try {
-      const res = await API.get("/courses");
-      setCourses(res.data);
-    } catch (error) {
-      console.error(error);
+      const response = await axiosInstance.get("/courses");
+      setCourses(response.data);
+    } catch (err) {
+      setError("Error al cargar los cursos");
+    } finally {
+      setLoading(false);
     }
   };
 
-  const requestEnrollment = async (courseId) => {
-    try {
-      await API.post("/enrollments", {
-        userId: user.userId, // 🔥 FIX
-        courseId,
-      });
-
-      alert("Solicitud enviada. Espera aprobación del docente.");
-    } catch (error) {
-      console.error(error);
-      alert("Error al solicitar inscripción");
-    }
-  };
+  if (loading) return <div className="text-center p-8">Cargando cursos...</div>;
 
   return (
-    <div className="min-h-screen bg-gray-100 p-10">
-      <h1 className="text-3xl font-bold mb-8">Cursos disponibles</h1>
+    <div className="min-h-screen bg-gray-100 p-8">
+      <div className="max-w-7xl mx-auto">
+        <h1 className="text-4xl font-bold mb-8">Explorar Cursos</h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {courses.map((course) => (
-          <div key={course.id} className="bg-white p-6 rounded shadow">
-            <h2 className="text-xl font-bold mb-2">{course.title}</h2>
-
-            <p className="text-gray-600 mb-4">{course.description}</p>
-
-            <button
-              onClick={() => requestEnrollment(course.id)}
-              className="bg-green-600 text-white px-4 py-2 rounded"
-            >
-              Solicitar inscripción
-            </button>
+        {error && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
+            {error}
           </div>
-        ))}
+        )}
+
+        <div className="grid grid-cols-3 gap-6">
+          {courses.map((course) => (
+            <div
+              key={course.id}
+              className="bg-white rounded-lg shadow-lg overflow-hidden"
+            >
+              <div className="bg-gradient-to-r from-blue-600 to-blue-800 h-40"></div>
+              <div className="p-6">
+                <h2 className="text-xl font-bold mb-2">{course.title}</h2>
+                <p className="text-gray-600 text-sm mb-4">
+                  {course.description}
+                </p>
+                <p className="text-2xl font-bold text-blue-600 mb-4">
+                  ${course.price}
+                </p>
+                <Link
+                  to={`/course/${course.id}`}
+                  className="block text-center bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
+                >
+                  Ver Detalles
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

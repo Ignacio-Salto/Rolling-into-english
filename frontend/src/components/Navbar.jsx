@@ -1,94 +1,68 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
 
 export default function Navbar() {
-  const navigate = useNavigate();
   const { user, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
 
-  if (!user) return null;
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
 
   return (
-    <div className="bg-gray-900 text-white flex justify-between items-center px-8 py-4">
-      <h1
-        className="text-xl font-bold cursor-pointer"
-        onClick={() => navigate("/courses")}
-      >
-        Academia Inglés
-      </h1>
+    <nav className="bg-blue-600 text-white p-4">
+      <div className="max-w-7xl mx-auto flex justify-between items-center">
+        <Link to="/" className="text-2xl font-bold">
+          Rolling Into English
+        </Link>
 
-      <div className="flex gap-4">
-        {user.role === "ALUMNO" && (
-          <>
-            <button
-              onClick={() => navigate("/courses")}
-              className="bg-blue-600 px-4 py-2 rounded hover:bg-blue-700"
-            >
-              Mis cursos
-            </button>
+        {user ? (
+          <div className="flex gap-6 items-center">
+            {user.role === "ALUMNO" && (
+              <>
+                <Link to="/dashboard" className="hover:text-blue-200">
+                  Dashboard
+                </Link>
+                <Link to="/courses" className="hover:text-blue-200">
+                  Mis Cursos
+                </Link>
+                <Link to="/explore" className="hover:text-blue-200">
+                  Explorar
+                </Link>
+                <Link to="/calendar" className="hover:text-blue-200">
+                  Calendario
+                </Link>
+              </>
+            )}
 
-            <button
-              onClick={() => navigate("/explore")}
-              className="bg-green-600 px-4 py-2 rounded hover:bg-green-700"
-            >
-              Explorar cursos
-            </button>
-
-            <button
-              onClick={() => navigate("/calendar")}
-              className="bg-purple-600 px-4 py-2 rounded hover:bg-purple-700"
-            >
-              Calendario
-            </button>
-
-            <button
-              onClick={() => navigate("/my-classes")}
-              className="bg-indigo-600 px-4 py-2 rounded"
-            >
-              Mis clases
-            </button>
-          </>
-        )}
-
-        {user.role === "DOCENTE" && (
-          <>
-            <button
-              onClick={() => navigate("/teacher")}
-              className="bg-indigo-600 px-4 py-2 rounded hover:bg-indigo-700"
-            >
-              Panel docente
-            </button>
+            {user.role === "DOCENTE" && (
+              <>
+                <Link to="/teacher/dashboard" className="hover:text-blue-200">
+                  Dashboard
+                </Link>
+                <Link to="/teacher/courses" className="hover:text-blue-200">
+                  Mis Cursos
+                </Link>
+                <Link to="/teacher/enrollments" className="hover:text-blue-200">
+                  Inscripciones
+                </Link>
+                <Link to="/teacher/calendar" className="hover:text-blue-200">
+                  Calendario
+                </Link>
+              </>
+            )}
 
             <button
-              onClick={() => navigate("/teacher/enrollments")}
-              className="bg-yellow-600 px-4 py-2 rounded hover:bg-yellow-700"
+              onClick={handleLogout}
+              className="bg-red-500 hover:bg-red-600 px-4 py-2 rounded"
             >
-              Inscripciones
+              Salir
             </button>
-
-            <button
-              onClick={() => navigate("/teacher/dashboard")}
-              className="bg-gray-700 px-4 py-2 rounded hover:bg-gray-800"
-            >
-              Dashboard
-            </button>
-
-            <button
-              onClick={() => navigate("/teacher/calendar")}
-              className="bg-indigo-500 px-4 py-2 rounded hover:bg-indigo-600"
-            >
-              Calendario
-            </button>
-          </>
-        )}
-
-        <button
-          onClick={logout}
-          className="bg-red-500 px-4 py-2 rounded hover:bg-red-600"
-        >
-          Logout
-        </button>
+          </div>
+        ) : null}
       </div>
-    </div>
+    </nav>
   );
 }

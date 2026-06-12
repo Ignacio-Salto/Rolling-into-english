@@ -1,16 +1,12 @@
-import { useEffect, useState } from "react";
-import API from "../api/api";
-import StatCard from "../components/StatCard";
+import { useContext, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { AuthContext } from "../context/AuthContext";
+import axiosInstance from "../api/axiosInstance";
 
 export default function TeacherDashboard() {
-  const [stats, setStats] = useState({
-    courses: 0,
-    students: 0,
-    bookings: 0,
-    videos: 0,
-  });
-
-  const [courses, setCourses] = useState([]);
+  const { user } = useContext(AuthContext);
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchStats();
@@ -18,79 +14,94 @@ export default function TeacherDashboard() {
 
   const fetchStats = async () => {
     try {
-      const coursesRes = await API.get("/courses");
-
-      let totalVideos = 0;
-      let totalStudents = 0;
-
-      for (const course of coursesRes.data) {
-        const videosRes = await API.get(`/videos/course/${course.id}/0`);
-        totalVideos += videosRes.data.length;
-
-        const studentsRes = await API.get(`/courses/${course.id}/students`);
-        totalStudents += studentsRes.data.length;
-      }
-
-      const bookingsRes = await API.get("/meetings/bookings");
-
-      setStats({
-        courses: coursesRes.data.length,
-        students: totalStudents,
-        bookings: bookingsRes.data.length,
-        videos: totalVideos,
-      });
-
-      setCourses(coursesRes.data);
-    } catch (error) {
-      console.error(error);
+      const response = await axiosInstance.get("/teacher/stats");
+      setStats(response.data);
+    } catch (err) {
+      console.error("Error al cargar estadísticas");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-10">
-      <h1 className="text-3xl font-bold mb-10">Dashboard Docente</h1>
+    <div className="min-h-screen bg-gray-100 p-8">
+      <div className="max-w-7xl mx-auto">
+        <h1 className="text-4xl font-bold mb-8">Panel del Docente</h1>
 
-      {/* STATS */}
+        <div className="grid grid-cols-4 gap-6 mb-12">
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h3 className="text-gray-600 text-sm font-bold mb-2">CURSOS</h3>
+            <p className="text-3xl font-bold text-blue-600">
+              {stats?.coursesCount || 0}
+            </p>
+          </div>
 
-      <div className="grid grid-cols-4 gap-6 mb-12">
-        <StatCard
-          title="Cursos creados"
-          value={stats.courses}
-          color="bg-blue-600"
-        />
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h3 className="text-gray-600 text-sm font-bold mb-2">
+              ESTUDIANTES
+            </h3>
+            <p className="text-3xl font-bold text-green-600">
+              {stats?.studentsCount || 0}
+            </p>
+          </div>
 
-        <StatCard
-          title="Alumnos inscritos"
-          value={stats.students}
-          color="bg-yellow-500"
-        />
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h3 className="text-gray-600 text-sm font-bold mb-2">INGRESOS</h3>
+            <p className="text-3xl font-bold text-purple-600">
+              ${stats?.totalRevenue || 0}
+            </p>
+          </div>
 
-        <StatCard
-          title="Clases reservadas"
-          value={stats.bookings}
-          color="bg-purple-600"
-        />
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h3 className="text-gray-600 text-sm font-bold mb-2">PENDIENTES</h3>
+            <p className="text-3xl font-bold text-red-600">
+              {stats?.pendingEnrollments || 0}
+            </p>
+          </div>
+        </div>
 
-        <StatCard
-          title="Videos totales"
-          value={stats.videos}
-          color="bg-green-600"
-        />
-      </div>
+        <div className="grid grid-cols-2 gap-6">
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h2 className="text-2xl font-bold mb-4">Mis Cursos</h2>
+            <Link
+              to="/teacher/courses"
+              className="block text-center bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded"
+            >
+              Gestionar Cursos
+            </Link>
+          </div>
 
-      {/* CURSOS */}
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h2 className="text-2xl font-bold mb-4">
+              Inscripciones Pendientes
+            </h2>
+            <Link
+              to="/teacher/enrollments"
+              className="block text-center bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded"
+            >
+              Ver Inscripciones
+            </Link>
+          </div>
 
-      <div>
-        <h2 className="text-xl font-bold mb-4">Tus cursos</h2>
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h2 className="text-2xl font-bold mb-4">Calendario de Clases</h2>
+            <Link
+              to="/teacher/calendar"
+              className="block text-center bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded"
+            >
+              Gestionar Calendario
+            </Link>
+          </div>
 
-        <div className="grid grid-cols-3 gap-6">
-          {courses.map((course) => (
-            <div key={course.id} className="bg-white p-6 rounded-xl shadow">
-              <h3 className="text-lg font-bold mb-2">{course.title}</h3>
-
-              <p className="text-gray-600">{course.description}</p>
-            </div>
-          ))}
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <h2 className="text-2xl font-bold mb-4">Nuevo Curso</h2>
+            <Link
+              to="/teacher/create-course"
+              className="block text-center bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded"
+            >
+              Crear Curso
+            </Link>
+          </div>
         </div>
       </div>
     </div>

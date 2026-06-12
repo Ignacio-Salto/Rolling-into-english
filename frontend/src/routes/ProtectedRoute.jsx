@@ -1,19 +1,24 @@
 import { Navigate } from "react-router-dom";
-import { getUserFromToken } from "../api/auth";
+import { useContext } from "react";
+import { AuthContext } from "../context/AuthContext";
 
 export default function ProtectedRoute({ children, role }) {
-  const token = localStorage.getItem("token");
+  const { user, loading } = useContext(AuthContext);
 
-  if (!token) {
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        Cargando...
+      </div>
+    );
+  }
+
+  if (!user) {
     return <Navigate to="/" />;
   }
 
-  if (role) {
-    const user = getUserFromToken();
-
-    if (!user || user.role !== role) {
-      return <Navigate to="/courses" />;
-    }
+  if (role && user.role !== role) {
+    return <Navigate to="/" />;
   }
 
   return children;

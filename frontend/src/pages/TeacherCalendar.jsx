@@ -1,182 +1,153 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { Calendar, momentLocalizer } from "react-big-calendar";
 import moment from "moment";
-import API from "../api/api";
-
 import "react-big-calendar/lib/css/react-big-calendar.css";
+import axiosInstance from "../api/axiosInstance";
 
 const localizer = momentLocalizer(moment);
 
 export default function TeacherCalendar() {
-  const [events, setEvents] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const [schedule, setSchedule] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [formData, setFormData] = useState({
+    startTime: "",
+    endTime: "",
+  });
 
   useEffect(() => {
-    fetchEvents();
+    fetchSchedule();
   }, []);
 
-  const fetchEvents = async () => {
+  const fetchSchedule = async () => {
     try {
-      const slotsRes = await API.get("/meetings/slots");
-      const bookingsRes = await API.get("/meetings/bookings");
-
-      // 🔵 RESERVAS
-      const bookingEvents = bookingsRes.data.map((booking) => {
-        const date = new Date(`${booking.slot.date}T${booking.slot.time}`);
-
-        return {
-          title: `Clase con ${booking.user.name}`,
-          start: date,
-          end: new Date(date.getTime() + 60 * 60 * 1000),
-          type: "booking",
-          booking,
-        };
-      });
-
-      // 🔥 IDs reservados
-      const bookedSlotIds = bookingsRes.data.map((b) => Number(b.slot.id));
-
-      // 🟢 DISPONIBLES REALES
-      const slotEvents = slotsRes.data
-        .filter((slot) => !bookedSlotIds.includes(Number(slot.id)))
-        .map((slot) => {
-          const date = new Date(`${slot.date}T${slot.time}`);
-
-          return {
-            title: "Disponible",
-            start: date,
-            end: new Date(date.getTime() + 60 * 60 * 1000),
-            type: "slot",
-            slot,
-          };
-        });
-
-      setEvents([...slotEvents, ...bookingEvents]);
-    } catch (error) {
-      console.error(error);
+      const response = await axiosInstance.get("/teacher/meeting-slots");
+      const events = response.data.map((slot) => ({
+        id: slot.id,
+        title: slot.booked
+          ? `Reservado - ${slot.student?.firstName}`
+          : "Disponible",
+        start: new Date(slot.startTime),
+        end: new Date(slot.endTime),
+        resourceId: slot.id,
+        booked: slot.booked,
+      }));
+      setSchedule(events);
+    } catch (err) {
+      setError("Error al cargar el calendario");
+    } finally {
+      setLoading(false);
     }
   };
 
-  // 🟢 CREAR SLOT CON HORA
-  const handleSelectSlot = async ({ start }) => {
-    const hour = prompt("Ingresar hora (HH:mm)", "18:00");
-    if (!hour) return;
-
-    const date = moment(start).format("YYYY-MM-DD");
-
+  const handleAddSlot = async (e) => {
+    e.preventDefault();
     try {
-      await API.post("/meetings/slot", {
-        date,
-        time: hour,
-      });
-
-      fetchEvents();
-    } catch (error) {
-      alert(error.response?.data?.message || "Error al crear horario");
+      await axiosInstance.post("/teacher/meeting-slots", formData);
+      setFormData({ startTime: "", endTime: "" });
+      setShowForm(false);
+      fetchSchedule();
+    } catch (err) {
+      alert("Error al agregar horario");
     }
   };
 
-  // 🔍 CLICK EN EVENTO
-  const handleSelectEvent = (event) => {
-    setSelected(event);
-  };
+  const handleDeleteSlot = async (slotId) => {
+    if (!window.confirm("¿Deseas eliminar este horario?")) return;
 
-  // ❌ ELIMINAR SLOT
-  const deleteSlot = async (id) => {
     try {
-      await API.delete(`/meetings/slot/${id}`);
-      fetchEvents();
-      setSelected(null);
-    } catch (error) {
-      alert("No se puede eliminar");
+      await axiosInstance.delete(`/teacher/meeting-slots/${slotId}`);
+      fetchSchedule();
+    } catch (err) {
+      alert("Error al eliminar el horario");
     }
   };
+
+  if (loading)
+    return <div className="text-center p-8">Cargando calendario...</div>;
 
   return (
-    <div className="min-h-screen bg-gray-100 p-10">
-      <h1 className="text-3xl font-bold mb-10">Calendario docente</h1>
-
-      <div className="bg-white p-6 rounded-xl shadow">
-        <Calendar
-          localizer={localizer}
-          events={events}
-          selectable
-          startAccessor="start"
-          endAccessor="end"
-          style={{ height: 600 }}
-          popup
-          onSelectEvent={handleSelectEvent}
-          onSelectSlot={handleSelectSlot}
-          eventPropGetter={(event) => {
-            // 🔵 RESERVADO
-            if (event.type === "booking") {
-              return { style: { backgroundColor: "#2563eb" } };
-            }
-
-            // 🟢 DISPONIBLE
-            return { style: { backgroundColor: "#16a34a" } };
-          }}
-        />
-      </div>
-
-      {/* PANEL DETALLE */}
-      {selected && (
-        <div className="bg-white p-6 rounded-xl shadow w-96 mt-6">
-          <h2 className="text-xl font-bold mb-4">Detalle</h2>
-
-          {/* RESERVA */}
-          {selected.type === "booking" && (
-            <>
-              <p>
-                <strong>Alumno:</strong> {selected.booking.user.name}
-              </p>
-
-              <p>
-                <strong>Email:</strong> {selected.booking.user.email}
-              </p>
-
-              <p>
-                <strong>Fecha:</strong> {selected.booking.slot.date}
-              </p>
-
-              <p>
-                <strong>Hora:</strong> {selected.booking.slot.time}
-              </p>
-            </>
-          )}
-
-          {/* DISPONIBLE */}
-          {selected.type === "slot" && (
-            <>
-              <p>
-                <strong>Disponible</strong>
-              </p>
-
-              <p>
-                <strong>Fecha:</strong> {selected.slot.date}
-              </p>
-
-              <p>
-                <strong>Hora:</strong> {selected.slot.time}
-              </p>
-
-              <button
-                onClick={() => deleteSlot(selected.slot.id)}
-                className="mt-4 bg-red-600 text-white px-4 py-2 rounded"
-              >
-                Eliminar horario
-              </button>
-            </>
-          )}
-
+    <div className="min-h-screen bg-gray-100 p-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-4xl font-bold">Calendario de Clases</h1>
           <button
-            onClick={() => setSelected(null)}
-            className="mt-4 bg-gray-500 text-white px-4 py-2 rounded"
+            onClick={() => setShowForm(!showForm)}
+            className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded"
           >
-            Cerrar
+            {showForm ? "Cancelar" : "+ Agregar Horario"}
           </button>
         </div>
-      )}
+
+        {showForm && (
+          <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <form onSubmit={handleAddSlot} className="space-y-4">
+              <div>
+                <label className="block text-gray-700 font-bold mb-2">
+                  Inicio
+                </label>
+                <input
+                  type="datetime-local"
+                  value={formData.startTime}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      startTime: e.target.value,
+                    }))
+                  }
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-700 font-bold mb-2">
+                  Fin
+                </label>
+                <input
+                  type="datetime-local"
+                  value={formData.endTime}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      endTime: e.target.value,
+                    }))
+                  }
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg"
+              >
+                Agregar Horario
+              </button>
+            </form>
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
+            {error}
+          </div>
+        )}
+
+        <div
+          className="bg-white rounded-lg shadow-lg p-6"
+          style={{ height: "600px" }}
+        >
+          <Calendar
+            localizer={localizer}
+            events={schedule}
+            startAccessor="start"
+            endAccessor="end"
+            style={{ height: "100%" }}
+          />
+        </div>
+      </div>
     </div>
   );
 }
