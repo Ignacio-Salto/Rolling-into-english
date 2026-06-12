@@ -65,7 +65,12 @@ export class SchedulesService {
 
         // Generar próximas 4 semanas con slots disponibles
         const now = new Date();
-        const availableSlots = [];
+        const availableSlots: {
+            scheduleId: number;
+            startTime: Date;
+            endTime: Date;
+            dayOfWeek: DayOfWeek;
+        }[] = [];
 
         for (let weekOffset = 0; weekOffset < 4; weekOffset++) {
             schedules.forEach((schedule) => {

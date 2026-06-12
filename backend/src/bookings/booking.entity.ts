@@ -28,7 +28,7 @@ export class Booking {
     @ManyToOne(() => User, { onDelete: 'CASCADE' })
     student: User;
 
-    @Column({ type: 'datetime' })
+    @Column({ type: 'timestamp' })
     bookingTime: Date;
 
     @Column({

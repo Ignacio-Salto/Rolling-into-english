@@ -77,10 +77,16 @@ export class ActivitiesService {
 
         await this.questionRepository.save(questions);
 
-        return this.activityRepository.findOne({
+        const createdActivity = await this.activityRepository.findOne({
             where: { id: savedActivity.id },
             relations: ['questions', 'video'],
         });
+
+        if (!createdActivity) {
+            throw new NotFoundException('Error al crear la actividad');
+        }
+
+        return createdActivity;
     }
 
     async findByVideo(videoId: number): Promise<any> {
