@@ -1,31 +1,29 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, Logger } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // CORS para permitir conexión con React
-  app.enableCors({
-    origin: ['http://localhost:5173', 'http://localhost:3000'],
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
-    credentials: true,
-  });
-
-  // Validaciones globales
+  // Habilitar validación global
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
-      transform: true,
       forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
     }),
   );
 
-  const port = 3000;
-  await app.listen(port);
+  app.enableCors({
+    origin: process.env.FRONTEND_URL || 'http://localhost:3001',
+    credentials: true,
+  });
 
-  const logger = new Logger('Bootstrap');
-  logger.log(`🚀 Backend running on http://localhost:${port}`);
+  await app.listen(process.env.PORT || 3000);
+  console.log(`✅ Servidor ejecutándose en puerto ${process.env.PORT || 3000}`);
 }
 
 bootstrap();

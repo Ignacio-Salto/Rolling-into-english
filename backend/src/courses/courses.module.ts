@@ -4,14 +4,9 @@ import { CoursesService } from './courses.service';
 import { CoursesController } from './courses.controller';
 import { Course } from './course.entity';
 import { UsersModule } from '../users/users.module';
-import { Enrollment } from '../enrollments/enrollment.entity';
 
 @Module({
-    imports: [
-        TypeOrmModule.forFeature([Course]),
-        UsersModule,
-        TypeOrmModule.forFeature([Course, Enrollment])
-    ],
+    imports: [TypeOrmModule.forFeature([Course]), UsersModule],
     controllers: [CoursesController],
     providers: [CoursesService],
     exports: [CoursesService],

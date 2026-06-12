@@ -1,95 +1,144 @@
 import {
     Injectable,
     NotFoundException,
+    ConflictException,
     ForbiddenException,
+    BadRequestException,
 } from '@nestjs/common';
-
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-
-import { Enrollment } from './enrollment.entity';
-import { User } from '../users/user.entity';
-import { Course } from '../courses/course.entity';
+import { Enrollment, EnrollmentStatus } from './enrollment.entity';
+import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { UsersService } from '../users/users.service';
+import { CoursesService } from '../courses/courses.service';
 
 @Injectable()
 export class EnrollmentsService {
     constructor(
         @InjectRepository(Enrollment)
         private enrollmentRepository: Repository<Enrollment>,
-
-        @InjectRepository(User)
-        private userRepository: Repository<User>,
-
-        @InjectRepository(Course)
-        private courseRepository: Repository<Course>,
+        private usersService: UsersService,
+        private coursesService: CoursesService,
     ) { }
 
-    async requestEnrollment(userId: number, courseId: number) {
-        const user = await this.userRepository.findOne({
-            where: { id: userId },
+    async createEnrollment(
+        createEnrollmentDto: CreateEnrollmentDto,
+        studentId: number,
+    ): Promise<Enrollment> {
+        const student = await this.usersService.getUserById(studentId);
+        const course = await this.coursesService.findOne(
+            createEnrollmentDto.courseId,
+        );
+
+        // Verificar que el estudiante no esté ya inscrito
+        const existingEnrollment = await this.enrollmentRepository.findOne({
+            where: { student: { id: studentId }, course: { id: course.id } },
         });
 
-        if (!user) {
-            throw new NotFoundException('Usuario no encontrado');
-        }
-
-        const course = await this.courseRepository.findOne({
-            where: { id: courseId },
-        });
-
-        if (!course) {
-            throw new NotFoundException('Curso no encontrado');
-        }
-
-        const exists = await this.enrollmentRepository.findOne({
-            where: {
-                user: { id: userId },
-                course: { id: courseId },
-            },
-        });
-
-        if (exists) {
-            throw new ForbiddenException('El alumno ya solicitó este curso');
+        if (existingEnrollment) {
+            throw new ConflictException(
+                'Ya estás inscrito en este curso',
+            );
         }
 
         const enrollment = this.enrollmentRepository.create({
-            user,
+            student,
             course,
-            enabled: false,
+            amountPaid: course.price,
+            status: EnrollmentStatus.PENDING,
         });
 
         return this.enrollmentRepository.save(enrollment);
     }
 
-    async enableEnrollment(enrollmentId: number) {
+    async approveEnrollment(
+        enrollmentId: number,
+        teacherId: number,
+    ): Promise<Enrollment> {
         const enrollment = await this.enrollmentRepository.findOne({
             where: { id: enrollmentId },
-            relations: ['user', 'course'],
+            relations: ['course', 'course.teacher'],
         });
 
         if (!enrollment) {
             throw new NotFoundException('Inscripción no encontrada');
         }
 
-        enrollment.enabled = true;
+        if (enrollment.course.teacher.id !== teacherId) {
+            throw new ForbiddenException(
+                'No tienes permiso para aprobar esta inscripción',
+            );
+        }
+
+        enrollment.status = EnrollmentStatus.ACTIVE;
+        enrollment.enabledAt = new Date();
 
         return this.enrollmentRepository.save(enrollment);
     }
 
-    async getUserCourses(userId: number) {
+    async cancelEnrollment(enrollmentId: number, userId: number): Promise<void> {
+        const enrollment = await this.enrollmentRepository.findOne({
+            where: { id: enrollmentId },
+            relations: ['student'],
+        });
+
+        if (!enrollment) {
+            throw new NotFoundException('Inscripción no encontrada');
+        }
+
+        if (enrollment.student.id !== userId) {
+            throw new ForbiddenException(
+                'No tienes permiso para cancelar esta inscripción',
+            );
+        }
+
+        enrollment.status = EnrollmentStatus.CANCELLED;
+        await this.enrollmentRepository.save(enrollment);
+    }
+
+    async getStudentCourses(studentId: number): Promise<Enrollment[]> {
         return this.enrollmentRepository.find({
             where: {
-                user: { id: userId },
-                enabled: true,
+                student: { id: studentId },
+                status: EnrollmentStatus.ACTIVE,
             },
-            relations: ['course'],
+            relations: ['course', 'course.videos', 'progress'],
+            order: { createdAt: 'DESC' },
         });
     }
 
-    async getPendingEnrollments() {
+    async getCoursePendingEnrollments(
+        courseId: number,
+        teacherId: number,
+    ): Promise<Enrollment[]> {
+        const course = await this.coursesService.findOne(courseId);
+
+        if (course.teacher.id !== teacherId) {
+            throw new ForbiddenException(
+                'No tienes permiso para ver esta información',
+            );
+        }
+
         return this.enrollmentRepository.find({
-            where: { enabled: false },
-            relations: ['user', 'course'],
+            where: {
+                course: { id: courseId },
+                status: EnrollmentStatus.PENDING,
+            },
+            relations: ['student'],
+            order: { createdAt: 'ASC' },
         });
+    }
+
+    async getEnrollmentById(id: number): Promise<Enrollment> {
+        const enrollment = await this.enrollmentRepository.findOne({
+            where: { id },
+            relations: ['course', 'student', 'progress'],
+        });
+
+        if (!enrollment) {
+            throw new NotFoundException('Inscripción no encontrada');
+        }
+
+        return enrollment;
     }
 }

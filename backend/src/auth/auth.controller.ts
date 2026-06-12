@@ -1,21 +1,28 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, BadRequestException } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 
 @Controller('auth')
 export class AuthController {
     constructor(private authService: AuthService) { }
 
     @Post('register')
-    register(
-        @Body() body: { name: string; email: string; password: string },
-    ) {
-        return this.authService.register(body.name, body.email, body.password);
+    async register(@Body() registerDto: RegisterDto) {
+        if (registerDto.role === 'DOCENTE') {
+            throw new BadRequestException(
+                'No se puede registrar como docente. Solo alumnos pueden crear cuenta.',
+            );
+        }
+        return this.authService.register(
+            registerDto.name,
+            registerDto.email,
+            registerDto.password,
+        );
     }
 
     @Post('login')
-    login(
-        @Body() body: { email: string; password: string },
-    ) {
-        return this.authService.login(body.email, body.password);
+    async login(@Body() loginDto: LoginDto) {
+        return this.authService.login(loginDto.email, loginDto.password);
     }
 }

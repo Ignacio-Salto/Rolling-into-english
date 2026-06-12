@@ -1,12 +1,18 @@
-import { Controller, Post, Body, Get, Param, UseGuards } from '@nestjs/common';
+import {
+    Controller,
+    Post,
+    Body,
+    Get,
+    Param,
+    UseGuards,
+    Request,
+    ParseIntPipe,
+} from '@nestjs/common';
 import { ActivitiesService } from './activities.service';
-
 import { CreateActivityDto } from './dto/create-activity.dto';
-import { SubmitActivityDto } from './dto/submit-activity.dto';
-
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RolesGuard } from '../auth/roles/roles.guard';
-import { Roles } from '../auth/roles/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../users/user.entity';
 
 @Controller('activities')
@@ -16,17 +22,24 @@ export class ActivitiesController {
     @Post()
     @UseGuards(JwtAuthGuard, RolesGuard)
     @Roles(UserRole.DOCENTE)
-    create(@Body() dto: CreateActivityDto) {
-        return this.activitiesService.create(dto);
+    async create(
+        @Body() createActivityDto: CreateActivityDto,
+        @Request() req: any,
+    ) {
+        return this.activitiesService.create(
+            createActivityDto,
+            req.user.userId,
+        );
     }
 
-    @Get('/video/:videoId')
-    getByVideo(@Param('videoId') videoId: number) {
-        return this.activitiesService.findByVideo(Number(videoId));
+    @Get('video/:videoId')
+    async getByVideo(@Param('videoId', ParseIntPipe) videoId: number) {
+        return this.activitiesService.findByVideo(videoId);
     }
 
-    @Post('/submit')
-    submit(@Body() dto: SubmitActivityDto) {
-        return this.activitiesService.submitActivity(dto);
+    @Get(':id')
+    @UseGuards(JwtAuthGuard)
+    async getById(@Param('id', ParseIntPipe) id: number) {
+        return this.activitiesService.findById(id);
     }
 }
