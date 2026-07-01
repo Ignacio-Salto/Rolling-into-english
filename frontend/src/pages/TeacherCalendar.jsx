@@ -1,151 +1,253 @@
-import { useState, useEffect } from "react";
-import { Calendar, momentLocalizer } from "react-big-calendar";
-import moment from "moment";
-import "react-big-calendar/lib/css/react-big-calendar.css";
-import axiosInstance from "../api/axiosInstance";
-
-const localizer = momentLocalizer(moment);
+import { useEffect, useState } from "react";
+import { Calendar, Clock, MapPin, Plus } from "lucide-react";
+import { bookingsAPI } from "../api/bookings";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 export default function TeacherCalendar() {
-  const [schedule, setSchedule] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
-    startTime: "",
-    endTime: "",
+    dayOfWeek: "MONDAY",
+    startTime: "09:00",
+    endTime: "10:00",
   });
 
   useEffect(() => {
-    fetchSchedule();
+    fetchData();
   }, []);
 
-  const fetchSchedule = async () => {
+  const fetchData = async () => {
     try {
-      const response = await axiosInstance.get("/teacher/meeting-slots");
-      const events = response.data.map((slot) => ({
-        id: slot.id,
-        title: slot.booked
-          ? `Reservado - ${slot.student?.firstName}`
-          : "Disponible",
-        start: new Date(slot.startTime),
-        end: new Date(slot.endTime),
-        resourceId: slot.id,
-        booked: slot.booked,
-      }));
-      setSchedule(events);
-    } catch (err) {
-      setError("Error al cargar el calendario");
+      setLoading(true);
+      const [schedulesRes, bookingsRes] = await Promise.all([
+        bookingsAPI.getTeacherSchedules(),
+        bookingsAPI.getTeacherBookings(),
+      ]);
+      setSchedules(schedulesRes.data);
+      setBookings(bookingsRes.data);
+    } catch (error) {
+      console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleAddSlot = async (e) => {
+  const handleCreateSchedule = async (e) => {
     e.preventDefault();
     try {
-      await axiosInstance.post("/teacher/meeting-slots", formData);
-      setFormData({ startTime: "", endTime: "" });
+      await bookingsAPI.createSchedule(formData);
+      alert("Horario creado correctamente");
+      setFormData({
+        dayOfWeek: "MONDAY",
+        startTime: "09:00",
+        endTime: "10:00",
+      });
       setShowForm(false);
-      fetchSchedule();
-    } catch (err) {
-      alert("Error al agregar horario");
+      fetchData();
+    } catch (error) {
+      alert("Error al crear el horario");
+      console.error(error);
     }
   };
 
-  const handleDeleteSlot = async (slotId) => {
-    if (!window.confirm("¿Deseas eliminar este horario?")) return;
-
+  const handleDeleteSchedule = async (scheduleId) => {
+    if (!confirm("¿Eliminar este horario?")) return;
     try {
-      await axiosInstance.delete(`/teacher/meeting-slots/${slotId}`);
-      fetchSchedule();
-    } catch (err) {
+      await bookingsAPI.deleteSchedule(scheduleId);
+      alert("Horario eliminado");
+      fetchData();
+    } catch (error) {
       alert("Error al eliminar el horario");
+      console.error(error);
     }
   };
 
-  if (loading)
-    return <div className="text-center p-8">Cargando calendario...</div>;
+  if (loading) return <LoadingSpinner fullScreen />;
+
+  const daysMap = {
+    MONDAY: "Lunes",
+    TUESDAY: "Martes",
+    WEDNESDAY: "Miércoles",
+    THURSDAY: "Jueves",
+    FRIDAY: "Viernes",
+    SATURDAY: "Sábado",
+    SUNDAY: "Domingo",
+  };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold">Calendario de Clases</h1>
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-indigo-600 to-indigo-800 text-white py-12 px-4">
+        <div className="max-w-7xl mx-auto flex justify-between items-center">
+          <div>
+            <h1 className="text-4xl font-bold mb-2">Calendario de clases</h1>
+            <p className="text-indigo-100">Gestiona tus horarios disponibles</p>
+          </div>
           <button
             onClick={() => setShowForm(!showForm)}
-            className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded"
+            className="btn-primary flex items-center space-x-2"
           >
-            {showForm ? "Cancelar" : "+ Agregar Horario"}
+            <Plus size={20} />
+            <span>Nuevo horario</span>
           </button>
         </div>
+      </div>
 
+      {/* Content */}
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {/* Form */}
         {showForm && (
-          <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
-            <form onSubmit={handleAddSlot} className="space-y-4">
-              <div>
-                <label className="block text-gray-700 font-bold mb-2">
-                  Inicio
-                </label>
-                <input
-                  type="datetime-local"
-                  value={formData.startTime}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      startTime: e.target.value,
-                    }))
-                  }
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg"
-                  required
-                />
+          <div className="card mb-8">
+            <h2 className="text-xl font-bold mb-4">Crear nuevo horario</h2>
+            <form onSubmit={handleCreateSchedule} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Día
+                  </label>
+                  <select
+                    value={formData.dayOfWeek}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        dayOfWeek: e.target.value,
+                      })
+                    }
+                    className="input"
+                  >
+                    {Object.entries(daysMap).map(([key, value]) => (
+                      <option key={key} value={key}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Hora de inicio
+                  </label>
+                  <input
+                    type="time"
+                    value={formData.startTime}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        startTime: e.target.value,
+                      })
+                    }
+                    className="input"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Hora de fin
+                  </label>
+                  <input
+                    type="time"
+                    value={formData.endTime}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        endTime: e.target.value,
+                      })
+                    }
+                    className="input"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-gray-700 font-bold mb-2">
-                  Fin
-                </label>
-                <input
-                  type="datetime-local"
-                  value={formData.endTime}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      endTime: e.target.value,
-                    }))
-                  }
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg"
-                  required
-                />
+              <div className="flex gap-2">
+                <button type="submit" className="btn-primary">
+                  Crear horario
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="btn-secondary"
+                >
+                  Cancelar
+                </button>
               </div>
-
-              <button
-                type="submit"
-                className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg"
-              >
-                Agregar Horario
-              </button>
             </form>
           </div>
         )}
 
-        {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
-            {error}
-          </div>
-        )}
+        {/* Schedules */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div>
+            <h2 className="text-2xl font-bold mb-6">
+              Mis horarios disponibles
+            </h2>
 
-        <div
-          className="bg-white rounded-lg shadow-lg p-6"
-          style={{ height: "600px" }}
-        >
-          <Calendar
-            localizer={localizer}
-            events={schedule}
-            startAccessor="start"
-            endAccessor="end"
-            style={{ height: "100%" }}
-          />
+            {schedules.length === 0 ? (
+              <div className="card text-center py-8">
+                <Calendar size={40} className="mx-auto text-gray-400 mb-2" />
+                <p className="text-gray-600">No tienes horarios disponibles</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {schedules.map((schedule) => (
+                  <div
+                    key={schedule.id}
+                    className="card flex justify-between items-center"
+                  >
+                    <div>
+                      <h3 className="font-bold text-gray-900">
+                        {daysMap[schedule.dayOfWeek]}
+                      </h3>
+                      <div className="flex items-center space-x-2 text-gray-600 text-sm mt-1">
+                        <Clock size={16} />
+                        <span>
+                          {schedule.startTime} - {schedule.endTime}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => handleDeleteSchedule(schedule.id)}
+                      className="btn-danger"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Bookings */}
+          <div>
+            <h2 className="text-2xl font-bold mb-6">Clases reservadas</h2>
+
+            {bookings.length === 0 ? (
+              <div className="card text-center py-8">
+                <MapPin size={40} className="mx-auto text-gray-400 mb-2" />
+                <p className="text-gray-600">No tienes reservas aún</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {bookings.map((booking) => (
+                  <div key={booking.id} className="card">
+                    <h3 className="font-bold text-gray-900">
+                      {booking.student?.name}
+                    </h3>
+                    <p className="text-gray-600 text-sm">
+                      {booking.student?.email}
+                    </p>
+                    <div className="flex items-center space-x-2 text-gray-600 text-sm mt-2">
+                      <Clock size={16} />
+                      <span>
+                        {new Date(booking.bookingTime).toLocaleString("es-ES")}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

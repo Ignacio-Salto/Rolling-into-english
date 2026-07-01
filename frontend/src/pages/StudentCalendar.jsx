@@ -1,85 +1,201 @@
-import { useState, useEffect } from "react";
-import { Calendar, momentLocalizer } from "react-big-calendar";
-import moment from "moment";
-import "react-big-calendar/lib/css/react-big-calendar.css";
-import axiosInstance from "../api/axiosInstance";
-
-const localizer = momentLocalizer(moment);
+import { useEffect, useState } from "react";
+import { Calendar, Clock, User } from "lucide-react";
+import { bookingsAPI } from "../api/bookings";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 export default function StudentCalendar() {
-  const [schedule, setSchedule] = useState([]);
+  const [schedules, setSchedules] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [selectedTeacher, setSelectedTeacher] = useState(null);
+  const [selectedDate, setSelectedDate] = useState("");
 
   useEffect(() => {
-    fetchAvailableSlots();
+    fetchData();
   }, []);
 
-  const fetchAvailableSlots = async () => {
+  const fetchData = async () => {
     try {
-      const response = await axiosInstance.get("/meeting-slots/available");
-      const events = response.data.map((slot) => ({
-        id: slot.id,
-        title: "Disponible - Haz clic para reservar",
-        start: new Date(slot.startTime),
-        end: new Date(slot.endTime),
-        resourceId: slot.id,
-      }));
-      setSchedule(events);
-    } catch (err) {
-      setError("Error al cargar el calendario");
+      setLoading(true);
+      const [schedulesRes, bookingsRes] = await Promise.all([
+        bookingsAPI.getAvailableSchedules(null),
+        bookingsAPI.getMyBookings(),
+      ]);
+      setSchedules(schedulesRes.data || []);
+      setBookings(bookingsRes.data || []);
+    } catch (error) {
+      console.error(error);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSelectSlot = async (event) => {
-    if (!window.confirm("¿Deseas reservar esta clase?")) return;
+  const handleBooking = async (scheduleId) => {
+    if (!selectedDate) {
+      alert("Por favor selecciona una fecha");
+      return;
+    }
 
     try {
-      await axiosInstance.post(`/meeting-slots/${event.resourceId}/book`);
-      setSelectedSlot(event);
-      fetchAvailableSlots();
-    } catch (err) {
-      alert("Error al reservar la clase");
+      await bookingsAPI.createBooking(scheduleId, selectedDate);
+      alert("¡Clase reservada correctamente!");
+      setSelectedDate("");
+      fetchData();
+    } catch (error) {
+      alert(error.response?.data?.message || "Error al reservar la clase");
+      console.error(error);
     }
   };
 
-  if (loading)
-    return <div className="text-center p-8">Cargando calendario...</div>;
+  const handleCancelBooking = async (bookingId) => {
+    if (!confirm("¿Deseas cancelar esta reserva?")) return;
+
+    try {
+      await bookingsAPI.cancelBooking(bookingId);
+      alert("Reserva cancelada");
+      fetchData();
+    } catch (error) {
+      alert("Error al cancelar la reserva");
+      console.error(error);
+    }
+  };
+
+  if (loading) return <LoadingSpinner fullScreen />;
+
+  const daysMap = {
+    MONDAY: "Lunes",
+    TUESDAY: "Martes",
+    WEDNESDAY: "Miércoles",
+    THURSDAY: "Jueves",
+    FRIDAY: "Viernes",
+    SATURDAY: "Sábado",
+    SUNDAY: "Domingo",
+  };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
-      <div className="max-w-6xl mx-auto">
-        <h1 className="text-4xl font-bold mb-8">Calendario de Clases</h1>
-
-        {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
-            {error}
-          </div>
-        )}
-
-        <div
-          className="bg-white rounded-lg shadow-lg p-6"
-          style={{ height: "600px" }}
-        >
-          <Calendar
-            localizer={localizer}
-            events={schedule}
-            startAccessor="start"
-            endAccessor="end"
-            style={{ height: "100%" }}
-            onSelectEvent={handleSelectSlot}
-          />
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-purple-600 to-purple-800 text-white py-12 px-4">
+        <div className="max-w-7xl mx-auto">
+          <h1 className="text-4xl font-bold mb-2">Mis clases</h1>
+          <p className="text-purple-100">
+            Reserva y gestiona tus clases con profesores
+          </p>
         </div>
+      </div>
 
-        {selectedSlot && (
-          <div className="mt-6 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
-            ¡Clase reservada para{" "}
-            {moment(selectedSlot.start).format("DD/MM/YYYY HH:mm")}!
+      {/* Content */}
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Available Schedules */}
+          <div>
+            <h2 className="text-2xl font-bold mb-6">Horarios disponibles</h2>
+
+            {schedules.length === 0 ? (
+              <div className="card text-center py-8">
+                <Calendar size={40} className="mx-auto text-gray-400 mb-2" />
+                <p className="text-gray-600">No hay horarios disponibles</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {schedules.map((schedule) => (
+                  <div key={schedule.id} className="card">
+                    <div className="mb-4">
+                      <h3 className="font-bold text-gray-900 flex items-center space-x-2">
+                        <User size={18} />
+                        <span>{schedule.teacher?.name}</span>
+                      </h3>
+                      <p className="text-gray-600 text-sm">
+                        {schedule.teacher?.email}
+                      </p>
+                    </div>
+
+                    <div className="bg-gray-50 p-3 rounded-lg mb-4">
+                      <p className="text-sm font-semibold text-gray-900">
+                        {daysMap[schedule.dayOfWeek]}
+                      </p>
+                      <p className="text-sm text-gray-600">
+                        {schedule.startTime} - {schedule.endTime}
+                      </p>
+                    </div>
+
+                    <div className="space-y-3">
+                      <input
+                        type="datetime-local"
+                        value={selectedDate}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                        className="input"
+                      />
+                      <button
+                        onClick={() => handleBooking(schedule.id)}
+                        className="btn-primary w-full"
+                      >
+                        Reservar clase
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
+
+          {/* My Bookings */}
+          <div>
+            <h2 className="text-2xl font-bold mb-6">Mis reservas</h2>
+
+            {bookings.length === 0 ? (
+              <div className="card text-center py-8">
+                <Clock size={40} className="mx-auto text-gray-400 mb-2" />
+                <p className="text-gray-600">No tienes reservas aún</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {bookings.map((booking) => (
+                  <div key={booking.id} className="card">
+                    <div className="mb-3">
+                      <h3 className="font-bold text-gray-900">
+                        {booking.schedule?.teacher?.name}
+                      </h3>
+                      <p className="text-gray-600 text-sm">
+                        {booking.schedule?.teacher?.email}
+                      </p>
+                    </div>
+
+                    <div className="bg-blue-50 p-3 rounded-lg mb-3">
+                      <p className="text-sm font-semibold text-blue-900">
+                        {new Date(booking.bookingTime).toLocaleDateString(
+                          "es-ES",
+                          {
+                            weekday: "long",
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          },
+                        )}
+                      </p>
+                      <p className="text-sm text-blue-800">
+                        {new Date(booking.bookingTime).toLocaleTimeString(
+                          "es-ES",
+                          {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          },
+                        )}
+                      </p>
+                    </div>
+
+                    <button
+                      onClick={() => handleCancelBooking(booking.id)}
+                      className="btn-danger w-full"
+                    >
+                      Cancelar reserva
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

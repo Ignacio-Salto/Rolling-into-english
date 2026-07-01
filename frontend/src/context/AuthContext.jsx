@@ -1,5 +1,5 @@
-import React, { createContext, useState, useEffect } from "react";
-import { jwtDecode } from "jwt-decode";
+import { createContext, useState, useEffect } from "react";
+import { getUserFromToken } from "../api/auth";
 
 export const AuthContext = createContext();
 
@@ -8,23 +8,17 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (token) {
-      try {
-        const decoded = jwtDecode(token);
-        setUser(decoded);
-      } catch (error) {
-        localStorage.removeItem("token");
-        setUser(null);
-      }
+    const storedUser = getUserFromToken();
+    if (storedUser) {
+      setUser(storedUser);
     }
     setLoading(false);
   }, []);
 
   const login = (token) => {
     localStorage.setItem("token", token);
-    const decoded = jwtDecode(token);
-    setUser(decoded);
+    const newUser = getUserFromToken();
+    setUser(newUser);
   };
 
   const logout = () => {
@@ -33,7 +27,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

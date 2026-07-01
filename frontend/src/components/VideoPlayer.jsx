@@ -1,21 +1,32 @@
 import { useState } from "react";
+import { Play, Pause, Volume2, VolumeX, Maximize } from "lucide-react";
 
-export default function VideoPlayer({ videoUrl, title, onActivityComplete }) {
+export default function VideoPlayer({ videoUrl, title }) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
 
   return (
-    <div className="bg-gray-900 rounded-lg overflow-hidden">
-      <div className="aspect-video bg-black flex items-center justify-center">
+    <div className="card">
+      <div className="bg-black rounded-lg overflow-hidden relative group">
+        {/* Video */}
         <video
           src={videoUrl}
+          className="w-full aspect-video bg-black"
           controls
-          className="w-full h-full"
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
+          autoPlay={false}
         />
+
+        {/* Title overlay */}
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-4">
+          <h2 className="text-white font-bold text-lg">{title}</h2>
+        </div>
       </div>
-      <div className="p-4 bg-gray-800 text-white">
-        <h3 className="text-xl font-bold mb-4">{title}</h3>
+
+      {/* Video Info */}
+      <div className="mt-4">
+        <p className="text-gray-600">
+          Mira este video y completa la actividad para continuar.
+        </p>
       </div>
     </div>
   );

@@ -1,73 +1,87 @@
-import { Routes, Route } from "react-router-dom";
-import ProtectedRoute from "./routes/ProtectedRoute";
+import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
+import ProtectedRoute from "./routes/ProtectedRoute";
 
 // Pages
+import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import StudentDashboard from "./pages/StudentDashboard";
+import Courses from "./pages/Courses";
 import ExploreCourses from "./pages/ExploreCourses";
-import MyCourses from "./pages/MyCourses";
-import CourseDetail from "./pages/CourseDetail";
+import CoursePlayer from "./pages/CoursePlayer";
 import StudentCalendar from "./pages/StudentCalendar";
+import BookMeeting from "./pages/BookMeeting";
+
+// Teacher Pages
+import TeacherPanel from "./pages/TeacherPanel";
 import TeacherDashboard from "./pages/TeacherDashboard";
-import TeacherCourses from "./pages/TeacherCourses";
-import CreateCourse from "./pages/CreateCourse";
-import ManageEnrollments from "./pages/ManageEnrollments";
+import TeacherCourse from "./pages/TeacherCourse";
+import TeacherVideo from "./pages/TeacherVideo";
+import PendingEnrollments from "./pages/PendingEnrollments";
+import TeacherStudents from "./pages/TeacherStudents";
 import TeacherCalendar from "./pages/TeacherCalendar";
-import NotFound from "./pages/NotFound";
 
 function App() {
   return (
     <>
       <Navbar />
       <Routes>
-        <Route path="/" element={<Login />} />
+        {/* Public Routes */}
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Rutas del Alumno */}
+        {/* Student Routes */}
         <Route
-          path="/dashboard"
+          path="/courses"
           element={
-            <ProtectedRoute role="ALUMNO">
-              <StudentDashboard />
+            <ProtectedRoute>
+              <Courses />
             </ProtectedRoute>
           }
         />
         <Route
           path="/explore"
           element={
-            <ProtectedRoute role="ALUMNO">
+            <ProtectedRoute>
               <ExploreCourses />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/courses"
-          element={
-            <ProtectedRoute role="ALUMNO">
-              <MyCourses />
             </ProtectedRoute>
           }
         />
         <Route
           path="/course/:id"
           element={
-            <ProtectedRoute role="ALUMNO">
-              <CourseDetail />
+            <ProtectedRoute>
+              <CoursePlayer />
             </ProtectedRoute>
           }
         />
         <Route
           path="/calendar"
           element={
-            <ProtectedRoute role="ALUMNO">
+            <ProtectedRoute>
               <StudentCalendar />
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/book-meeting"
+          element={
+            <ProtectedRoute>
+              <BookMeeting />
+            </ProtectedRoute>
+          }
+        />
 
-        {/* Rutas del Docente */}
+        {/* Teacher Routes */}
+        <Route
+          path="/teacher"
+          element={
+            <ProtectedRoute role="DOCENTE">
+              <TeacherPanel />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/teacher/dashboard"
           element={
@@ -77,18 +91,18 @@ function App() {
           }
         />
         <Route
-          path="/teacher/courses"
+          path="/teacher/course/:id"
           element={
             <ProtectedRoute role="DOCENTE">
-              <TeacherCourses />
+              <TeacherCourse />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/teacher/create-course"
+          path="/teacher/video/:id"
           element={
             <ProtectedRoute role="DOCENTE">
-              <CreateCourse />
+              <TeacherVideo />
             </ProtectedRoute>
           }
         />
@@ -96,7 +110,15 @@ function App() {
           path="/teacher/enrollments"
           element={
             <ProtectedRoute role="DOCENTE">
-              <ManageEnrollments />
+              <PendingEnrollments />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/teacher/course/:id/students"
+          element={
+            <ProtectedRoute role="DOCENTE">
+              <TeacherStudents />
             </ProtectedRoute>
           }
         />
@@ -109,8 +131,8 @@ function App() {
           }
         />
 
-        {/* 404 */}
-        <Route path="*" element={<NotFound />} />
+        {/* Catch all */}
+        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </>
   );
