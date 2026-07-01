@@ -1,13 +1,14 @@
+console.log("API URL:", import.meta.env.VITE_API_URL);
+
 import axios from "axios";
 
 const API = axios.create({
-  baseURL: "http://localhost:3000",
+  baseURL: import.meta.env.VITE_API_URL,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Request interceptor - Agregar token
 API.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
   if (token) {
@@ -16,7 +17,6 @@ API.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor - Manejar errores
 API.interceptors.response.use(
   (response) => response,
   (error) => {

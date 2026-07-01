@@ -1,5 +1,6 @@
-import { useState, useContext } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { authAPI } from "../api/auth";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
@@ -7,7 +8,6 @@ import LoadingSpinner from "../components/LoadingSpinner";
 
 export default function Login() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { login } = useContext(AuthContext);
 
   const [email, setEmail] = useState("");

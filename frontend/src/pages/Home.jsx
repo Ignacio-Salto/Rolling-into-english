@@ -1,4 +1,5 @@
-import { useNavigate, useContext } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { Users, BookOpen, Calendar, Zap } from "lucide-react";
 
