@@ -1,9 +1,14 @@
-console.log("API URL:", import.meta.env.VITE_API_URL);
-
 import axios from "axios";
 
+// Validar que la URL de API esté configurada
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001/api";
+
+if (!import.meta.env.VITE_API_URL) {
+  console.warn("⚠️ VITE_API_URL no configurada. Usando fallback:", API_URL);
+}
+
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: API_URL,
   headers: {
     "Content-Type": "application/json",
   },
