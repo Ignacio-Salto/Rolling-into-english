@@ -20,6 +20,7 @@ import TeacherVideo from "./pages/TeacherVideo";
 import PendingEnrollments from "./pages/PendingEnrollments";
 import TeacherStudents from "./pages/TeacherStudents";
 import TeacherCalendar from "./pages/TeacherCalendar";
+import TeacherNewCourse from "./pages/TeacherNewCourse";
 
 function App() {
   return (
@@ -79,6 +80,14 @@ function App() {
           element={
             <ProtectedRoute role="DOCENTE">
               <TeacherPanel />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/teacher/new-course"
+          element={
+            <ProtectedRoute role="DOCENTE">
+              <TeacherNewCourse />
             </ProtectedRoute>
           }
         />

@@ -3,13 +3,11 @@ import {
     IsNumber,
     IsOptional,
     Min,
-    MinLength,
     MaxLength,
 } from 'class-validator';
 
 export class CreateCourseDto {
     @IsString({ message: 'El título debe ser un string' })
-    @MinLength(3, { message: 'El título debe tener mínimo 3 caracteres' })
     @MaxLength(100, { message: 'El título no puede exceder 100 caracteres' })
     title: string;
 
